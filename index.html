@@ -1,936 +1,106 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TryHackMe - Room: Linux Fundamentals</title>
-  <style>
-    :root {
-      --bg-dark: #0b0e14;
-      --bg-panel: #151b26;
-      --bg-card: #1c2433;
-      --border: #2a3447;
-      --accent-green: #88cc14;
-      --accent-green-hover: #76b310;
-      --accent-red: #ff3e3e;
-      --accent-blue: #3b82f6;
-      --text-main: #e2e8f0;
-      --text-muted: #94a3b8;
-      --font-sans: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: 'Consolas', 'Courier New', monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* TOP NAVBAR */
-    header {
-      height: 56px;
-      background-color: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 20px;
-      flex-shrink: 0;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 700;
-      font-size: 1.1rem;
-      letter-spacing: 0.5px;
-    }
-
-    .brand-badge {
-      background-color: var(--accent-red);
-      color: #fff;
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-    }
-
-    .header-controls {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .progress-container {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .progress-bar-bg {
-      width: 140px;
-      height: 8px;
-      background-color: var(--bg-dark);
-      border-radius: 4px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background-color: var(--accent-green);
-      transition: width 0.3s ease;
-    }
-
-    .btn {
-      padding: 7px 14px;
-      border: none;
-      border-radius: 4px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: background 0.2s, opacity 0.2s;
-    }
-
-    .btn-start {
-      background-color: var(--accent-green);
-      color: #0b0e14;
-    }
-
-    .btn-start:hover {
-      background-color: var(--accent-green-hover);
-    }
-
-    .btn-stop {
-      background-color: var(--accent-red);
-      color: #fff;
-    }
-
-    /* MAIN SPLIT VIEW */
-    main {
-      display: flex;
-      flex: 1;
-      height: calc(100vh - 56px);
-      overflow: hidden;
-    }
-
-    /* LEFT PANEL: TASKS & QUESTIONS */
-    .left-pane {
-      width: 50%;
-      overflow-y: auto;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      border-right: 1px solid var(--border);
-    }
-
-    .left-pane.full-width {
-      width: 100%;
-      max-width: 960px;
-      margin: 0 auto;
-      border-right: none;
-    }
-
-    .room-banner {
-      background-color: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 20px;
-    }
-
-    .room-banner h1 {
-      font-size: 1.4rem;
-      margin-bottom: 6px;
-    }
-
-    .room-banner p {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-
-    .task-card {
-      background-color: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      overflow: hidden;
-    }
-
-    .task-header {
-      padding: 15px 20px;
-      background-color: var(--bg-card);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .task-header:hover {
-      background-color: #232d3f;
-    }
-
-    .task-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 1rem;
-    }
-
-    .task-num {
-      color: var(--accent-red);
-      font-weight: 700;
-    }
-
-    .task-status {
-      font-size: 0.75rem;
-      padding: 3px 8px;
-      border-radius: 12px;
-      background-color: var(--bg-dark);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-    }
-
-    .task-status.completed {
-      background-color: rgba(136, 204, 20, 0.15);
-      color: var(--accent-green);
-      border-color: var(--accent-green);
-    }
-
-    .task-body {
-      padding: 20px;
-      display: none;
-      flex-direction: column;
-      gap: 16px;
-      border-top: 1px solid var(--border);
-    }
-
-    .task-card.open .task-body {
-      display: flex;
-    }
-
-    .task-content {
-      font-size: 0.92rem;
-      line-height: 1.6;
-      color: #cbd5e1;
-    }
-
-    .task-content code {
-      background-color: var(--bg-dark);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: var(--font-mono);
-      color: var(--accent-green);
-      font-size: 0.85rem;
-    }
-
-    .questions-section {
-      border-top: 1px dashed var(--border);
-      padding-top: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .questions-label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--accent-green);
-      font-weight: 700;
-    }
-
-    .question-item {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .question-text {
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .answer-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .answer-input {
-      flex: 1;
-      background-color: var(--bg-dark);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 8px 12px;
-      color: var(--text-main);
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      outline: none;
-    }
-
-    .answer-input:focus {
-      border-color: var(--accent-blue);
-    }
-
-    .answer-input.correct {
-      border-color: var(--accent-green);
-      background-color: rgba(136, 204, 20, 0.08);
-      color: var(--accent-green);
-    }
-
-    .answer-input.wrong {
-      border-color: var(--accent-red);
-      animation: shake 0.25s ease-in-out;
-    }
-
-    .btn-submit {
-      background-color: var(--accent-green);
-      color: #0b0e14;
-      padding: 0 16px;
-      border-radius: 4px;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      font-size: 0.85rem;
-    }
-
-    .btn-submit:disabled {
-      background-color: var(--bg-card);
-      color: var(--accent-green);
-      cursor: default;
-      border: 1px solid var(--accent-green);
-    }
-
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
-    }
-
-    /* RIGHT PANEL: MINI-OS */
-    .right-pane {
-      width: 50%;
-      background-color: #090b10;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .right-pane.hidden {
-      display: none;
-    }
-
-    .os-topbar {
-      height: 36px;
-      background-color: #161b22;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .os-ip-badge {
-      background-color: var(--bg-dark);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: var(--font-mono);
-      color: var(--accent-green);
-      border: 1px solid var(--border);
-    }
-
-    .os-desktop {
-      flex: 1;
-      background: radial-gradient(circle at center, #162032 0%, #0b0e14 100%);
-      position: relative;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .desktop-icons {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      width: 80px;
-    }
-
-    .desktop-icon {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      text-align: center;
-      padding: 6px;
-      border-radius: 4px;
-    }
-
-    .desktop-icon:hover {
-      background-color: rgba(255, 255, 255, 0.08);
-    }
-
-    .icon-box {
-      width: 40px;
-      height: 40px;
-      background-color: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-mono);
-      font-weight: bold;
-      color: var(--accent-green);
-      font-size: 0.9rem;
-    }
-
-    .icon-label {
-      font-size: 0.72rem;
-      color: #e2e8f0;
-      text-shadow: 0 1px 2px #000;
-    }
-
-    /* TERMINAL WINDOW */
-    .terminal-window {
-      position: absolute;
-      top: 24px;
-      left: 105px;
-      right: 20px;
-      bottom: 48px;
-      background-color: rgba(10, 12, 16, 0.96);
-      border: 1px solid #334155;
-      border-radius: 6px;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-    }
-
-    .terminal-window.minimized {
-      display: none;
-    }
-
-    .terminal-header {
-      height: 30px;
-      background-color: #1e293b;
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #334155;
-      border-radius: 5px 5px 0 0;
-      font-size: 0.78rem;
-      font-family: var(--font-mono);
-    }
-
-    .window-dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      cursor: pointer;
-    }
-
-    .dot-close { background-color: #ef4444; }
-    .dot-min { background-color: #eab308; }
-    .dot-max { background-color: #22c55e; }
-
-    .terminal-output {
-      flex: 1;
-      padding: 12px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      line-height: 1.45;
-      color: #e2e8f0;
-      white-space: pre-wrap;
-      word-break: break-all;
-    }
-
-    .terminal-input-line {
-      display: flex;
-      align-items: center;
-      padding: 8px 12px;
-      background-color: #0d1017;
-      border-top: 1px solid #1e293b;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-    }
-
-    .prompt-text {
-      color: var(--accent-green);
-      margin-right: 8px;
-      white-space: nowrap;
-    }
-
-    .terminal-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      outline: none;
-    }
-
-    .os-dock {
-      height: 34px;
-      background-color: #111622;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .dock-app {
-      background-color: #1e293b;
-      padding: 3px 10px;
-      border-radius: 3px;
-      color: #fff;
-      cursor: pointer;
-      border-bottom: 2px solid var(--accent-green);
-    }
-
-    .os-offline-overlay {
-      position: absolute;
-      inset: 0;
-      background-color: var(--bg-dark);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      z-index: 10;
-      text-align: center;
-      padding: 20px;
-    }
-
-    .os-offline-overlay.hidden {
-      display: none;
-    }
-
-    @media (max-width: 900px) {
-      main {
-        flex-direction: column;
-        overflow-y: auto;
-      }
-      .left-pane, .right-pane {
-        width: 100%;
-        height: 50vh;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iphone Simulator</title>
+<style>
+body{background:white;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;overflow:hidden}
+.device{display:flex;flex-direction:column;align-items:center;gap:14px}
+.info{padding:9px 18px;border-radius:12px;background:#111;color:#fff;font:600 14px system-ui,sans-serif;user-select:none}
+.info.actif{background:#0a66ff}
+.iphone{background:#000;width:290px;height:620px;padding:11px;border-radius:57px;border:1.5px solid #202020;flex:none;box-shadow:inset 0 0 0 .75px #333434,inset 0 0 0 1.5px #505151,inset 0 0 0 2.25px #6a6a69,inset 0 0 0 3px #464747,inset 0 0 0 3.75px #1f1f1f,inset 0 0 0 4.5px #2b2b2b,inset 0 0 0 5.5px #181818,inset 0 0 0 6.5px #0d0d0d,inset 0 0 0 7.5px #050505,0 22px 60px rgba(0,0,0,.24)}
+.screen{background:black;width:100%;height:100%;border-radius:46px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+</style>
 </head>
 <body>
-
-  <header>
-    <div class="brand">
-      <span class="brand-badge">TryHackMe</span>
-      <span>Linux Fundamentals</span>
+<div class="device" id="device">
+  <div class="info" id="info">iPhone 17 Pro · iOS 26</div>
+  <div class="iphone">
+    <div class="screen">
+      <canvas id="cgl" width="580" height="1240"></canvas>
     </div>
-    <div class="header-controls">
-      <div class="progress-container">
-        <span id="progress-text">0 / 4 Questions</span>
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" id="progress-fill"></div>
-        </div>
-      </div>
-      <button class="btn btn-start" id="machine-btn" onclick="toggleMachine()">Start AttackBox</button>
-    </div>
-  </header>
-
-  <main>
-    <!-- MENU 1: EXPLICATIONS & QUESTIONS -->
-    <section class="left-pane" id="left-pane">
-      <div class="room-banner">
-        <h1>Introduction au système Linux</h1>
-        <p>Apprenez à naviguer dans un système de fichiers Linux, lister les fichiers cachés et lire le contenu des fichiers depuis le terminal intégré.</p>
-      </div>
-
-      <!-- TASK 1 -->
-      <div class="task-card open" id="task-1">
-        <div class="task-header" onclick="toggleTask('task-1')">
-          <div class="task-title">
-            <span class="task-num">Task 1</span>
-            <span>Déploiement de la machine</span>
-          </div>
-          <span class="task-status" id="status-task-1">En cours</span>
-        </div>
-        <div class="task-body">
-          <div class="task-content">
-            Démarrez votre machine virtuelle (AttackBox) via le bouton vert en haut à droite pour accéder au terminal Linux directement dans votre navigateur. Une fois le terminal ouvert, utilisez la commande <code>whoami</code> pour vérifier sous quel utilisateur vous êtes connecté.
-          </div>
-          <div class="questions-section">
-            <div class="questions-label">Questions</div>
-            <div class="question-item">
-              <div class="question-text">Quel est le nom de l'utilisateur actuel affiché par la commande <code>whoami</code> ?</div>
-              <div class="answer-row">
-                <input type="text" class="answer-input" id="q1-input" placeholder="Réponse...">
-                <button class="btn-submit" id="q1-btn" onclick="checkAnswer('q1', 'tryhackme')">Submit</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TASK 2 -->
-      <div class="task-card" id="task-2">
-        <div class="task-header" onclick="toggleTask('task-2')">
-          <div class="task-title">
-            <span class="task-num">Task 2</span>
-            <span>Navigation et fichiers cachés</span>
-          </div>
-          <span class="task-status" id="status-task-2">En cours</span>
-        </div>
-        <div class="task-body">
-          <div class="task-content">
-            La commande <code>ls</code> liste les fichiers du répertoire courant. Pour afficher les fichiers cachés (ceux commençant par un point <code>.</code>), ajoutez l'option <code>-a</code> : <code>ls -la</code>. Utilisez <code>cd</code> pour entrer dans un dossier et <code>cat</code> pour lire un fichier.
-          </div>
-          <div class="questions-section">
-            <div class="questions-label">Questions</div>
-            <div class="question-item">
-              <div class="question-text">Quel est le nom du fichier caché présent dans le répertoire <code>/home/tryhackme</code> ?</div>
-              <div class="answer-row">
-                <input type="text" class="answer-input" id="q2-input" placeholder="Réponse...">
-                <button class="btn-submit" id="q2-btn" onclick="checkAnswer('q2', '.secret_flag')">Submit</button>
-              </div>
-            </div>
-            <div class="question-item">
-              <div class="question-text">Quel est le flag contenu à l'intérieur de ce fichier caché ?</div>
-              <div class="answer-row">
-                <input type="text" class="answer-input" id="q3-input" placeholder="THM{...}">
-                <button class="btn-submit" id="q3-btn" onclick="checkAnswer('q3', 'THM{linux_basics_complete}')">Submit</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TASK 3 -->
-      <div class="task-card" id="task-3">
-        <div class="task-header" onclick="toggleTask('task-3')">
-          <div class="task-title">
-            <span class="task-num">Task 3</span>
-            <span>Inspection système</span>
-          </div>
-          <span class="task-status" id="status-task-3">En cours</span>
-        </div>
-        <div class="task-body">
-          <div class="task-content">
-            Explorez le dossier <code>/var/log</code> pour inspecter les journaux d'activité du serveur et identifier l'adresse IP ayant effectué une connexion réussie.
-          </div>
-          <div class="questions-section">
-            <div class="questions-label">Questions</div>
-            <div class="question-item">
-              <div class="question-text">Quelle adresse IP s'est connectée avec succès dans <code>/var/log/auth.log</code> ?</div>
-              <div class="answer-row">
-                <input type="text" class="answer-input" id="q4-input" placeholder="xxx.xxx.xxx.xxx">
-                <button class="btn-submit" id="q4-btn" onclick="checkAnswer('q4', '10.10.42.19')">Submit</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MENU 2: MINI-OS -->
-    <section class="right-pane" id="right-pane">
-      <div class="os-offline-overlay" id="os-overlay">
-        <h3>AttackBox arrêtée</h3>
-        <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 360px;">
-          Cliquez sur <strong>Start AttackBox</strong> pour démarrer l'environnement Linux interactif.
-        </p>
-        <button class="btn btn-start" onclick="toggleMachine()">Start AttackBox</button>
-      </div>
-
-      <div class="os-topbar">
-        <span>AttackBox - Ubuntu 22.04 LTS</span>
-        <span class="os-ip-badge">IP: 10.10.14.88</span>
-      </div>
-
-      <div class="os-desktop">
-        <div class="desktop-icons">
-          <div class="desktop-icon" onclick="openTerminal()">
-            <div class="icon-box">&gt;_</div>
-            <span class="icon-label">Terminal</span>
-          </div>
-          <div class="desktop-icon" onclick="runQuickCmd('ls -la')">
-            <div class="icon-box">DIR</div>
-            <span class="icon-label">Home</span>
-          </div>
-        </div>
-
-        <div class="terminal-window" id="terminal-window">
-          <div class="terminal-header">
-            <span>tryhackme@attackbox: ~</span>
-            <div class="window-dots">
-              <div class="dot dot-min" onclick="minimizeTerminal()" title="Réduire"></div>
-              <div class="dot dot-max" title="Agrandir"></div>
-              <div class="dot dot-close" onclick="minimizeTerminal()" title="Fermer"></div>
-            </div>
-          </div>
-          <div class="terminal-output" id="terminal-output">Ubuntu 22.04.3 LTS (GNU/Linux 5.15.0-88-generic x86_64)
-Tapez 'help' pour afficher les commandes disponibles.
-
+  </div>
 </div>
-          <div class="terminal-input-line">
-            <span class="prompt-text" id="prompt-label">tryhackme@attackbox:~$</span>
-            <input type="text" class="terminal-input" id="terminal-input" autocomplete="off" spellcheck="false" autofocus>
-          </div>
-        </div>
-      </div>
+<script>
+const cv=document.querySelector('#cgl');
+const gl=cv.getContext('webgl2');
 
-      <div class="os-dock">
-        <div class="dock-app" onclick="openTerminal()">Terminal</div>
-        <span id="os-clock">20:00</span>
-      </div>
-    </section>
-  </main>
+function initGL(){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`],
+  [gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+uniform vec2 res,size;uniform bool img;uniform sampler2D s;out vec4 o;
+void main(){
+  // position en pixels CSS, depuis le haut à gauche
+  vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/res*size;
+  vec3 color=vec3(0);
+  if(img){
+    vec2 t=vec2(textureSize(s,0));
+    float k=max(size.x/t.x,size.y/t.y);
+    color=texture(s,(p-size*.5)/(t*k)+.5).rgb;
+  }
+  // Dynamic Island : 100 x 33, à 12 px du haut
+  vec2 q=p-vec2(size.x*.5,28.5);
+  float d=length(vec2(max(abs(q.x)-33.5,0.),q.y))-16.5;
+  float aa=size.x/res.x; // un pixel réel
+  color*=smoothstep(-aa*.5,aa*.5,d);
+  o=vec4(color,1);
+}`]]){
+    const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);gl.attachShader(p,sh);
+  }
+  gl.linkProgram(p);gl.useProgram(p);
+  return p;
+}
 
-  <script>
-    // --- GESTION DE LA PROGRESSION & QUESTIONS ---
-    const solvedQuestions = new Set();
-    const totalQuestions = 4;
+if(gl){
+  const p=initGL(), loc=n=>gl.getUniformLocation(p,n);
+  const draw=()=>{
+    const w=cv.clientWidth,h=cv.clientHeight;
+    const zoom=devicePixelRatio*(window.visualViewport?.scale||1);
+    // limite la mémoire utilisée (environ 16 mégapixels)
+    const k=Math.min(zoom,Math.sqrt(16e6/(w*h)));
+    cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+    gl.viewport(0,0,cv.width,cv.height);
+    gl.uniform2f(loc('res'),cv.width,cv.height);
+    gl.uniform2f(loc('size'),w,h);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+  addEventListener('resize',draw);
+  window.visualViewport?.addEventListener('resize',draw);
+  draw();
 
-    function toggleTask(taskId) {
-      const card = document.getElementById(taskId);
-      card.classList.toggle('open');
-    }
+  const bg=new Image();
+  bg.onload=()=>{
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bg);
+    for(const [n,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])
+      gl.texParameteri(gl.TEXTURE_2D,n,v);
+    gl.uniform1i(loc('img'),1);
+    draw();
+  };
+  bg.src='images/bg.jpeg';
+}
+</script>
+<script>
+// Déplacement de l'iPhone : double-clic sur le rectangle
+const device=document.querySelector('#device'), info=document.querySelector('#info');
+let x=0,y=0,dx=0,dy=0,actif=false;
 
-    function checkAnswer(qId, expected) {
-      const input = document.getElementById(`${qId}-input`);
-      const btn = document.getElementById(`${qId}-btn`);
-      const val = input.value.trim();
+info.addEventListener('dblclick',e=>{
+  actif=!actif;
+  dx=e.clientX-x; dy=e.clientY-y;
+  info.classList.toggle('actif',actif);
+});
 
-      if (val === expected) {
-        input.classList.remove('wrong');
-        input.classList.add('correct');
-        input.disabled = true;
-        btn.disabled = true;
-        btn.textContent = 'Completed';
-        solvedQuestions.add(qId);
-        updateProgress();
-      } else {
-        input.classList.remove('wrong');
-        void input.offsetWidth;
-        input.classList.add('wrong');
-      }
-    }
-
-    function updateProgress() {
-      const count = solvedQuestions.size;
-      const pct = (count / totalQuestions) * 100;
-      document.getElementById('progress-text').textContent = `${count} / ${totalQuestions} Questions`;
-      document.getElementById('progress-fill').style.width = `${pct}%`;
-
-      if (solvedQuestions.has('q1')) markTaskDone('task-1');
-      if (solvedQuestions.has('q2') && solvedQuestions.has('q3')) markTaskDone('task-2');
-      if (solvedQuestions.has('q4')) markTaskDone('task-3');
-    }
-
-    function markTaskDone(taskId) {
-      const badge = document.getElementById(`status-${taskId}`);
-      badge.textContent = 'Complété';
-      badge.classList.add('completed');
-    }
-
-    // --- GESTION DE L'ATTACKBOX (MINI-OS) ---
-    let machineRunning = false;
-
-    function toggleMachine() {
-      const btn = document.getElementById('machine-btn');
-      const overlay = document.getElementById('os-overlay');
-
-      machineRunning = !machineRunning;
-
-      if (machineRunning) {
-        btn.textContent = 'Terminate Machine';
-        btn.classList.remove('btn-start');
-        btn.classList.add('btn-stop');
-        overlay.classList.add('hidden');
-        document.getElementById('terminal-input').focus();
-      } else {
-        btn.textContent = 'Start AttackBox';
-        btn.classList.remove('btn-stop');
-        btn.classList.add('btn-start');
-        overlay.classList.remove('hidden');
-      }
-    }
-
-    function minimizeTerminal() {
-      document.getElementById('terminal-window').classList.add('minimized');
-    }
-
-    function openTerminal() {
-      const win = document.getElementById('terminal-window');
-      win.classList.remove('minimized');
-      document.getElementById('terminal-input').focus();
-    }
-
-    // --- SYSTÈME DE FICHIERS VIRTUEL & TERMINAL ---
-    const fileSystem = {
-      '/home/tryhackme': {
-        type: 'dir',
-        children: ['notes.txt', '.secret_flag']
-      },
-      '/home/tryhackme/notes.txt': {
-        type: 'file',
-        content: 'Pense-bête : vérifier les logs dans /var/log/auth.log'
-      },
-      '/home/tryhackme/.secret_flag': {
-        type: 'file',
-        content: 'THM{linux_basics_complete}'
-      },
-      '/var': {
-        type: 'dir',
-        children: ['log']
-      },
-      '/var/log': {
-        type: 'dir',
-        children: ['auth.log']
-      },
-      '/var/log/auth.log': {
-        type: 'file',
-        content: 'Dec 13 18:12:04 attackbox sshd[1024]: Failed password for root from 192.168.1.50 port 51222\nDec 13 18:14:19 attackbox sshd[1089]: Accepted password for tryhackme from 10.10.42.19 port 49810'
-      }
-    };
-
-    let currentDir = '/home/tryhackme';
-    const termOutput = document.getElementById('terminal-output');
-    const termInput = document.getElementById('terminal-input');
-    const promptLabel = document.getElementById('prompt-label');
-
-    function updatePrompt() {
-      const displayDir = currentDir === '/home/tryhackme' ? '~' : currentDir;
-      promptLabel.textContent = `tryhackme@attackbox:${displayDir}$`;
-    }
-
-    function printLine(text) {
-      termOutput.textContent += text + '\n';
-      termOutput.scrollTop = termOutput.scrollHeight;
-    }
-
-    function resolvePath(target) {
-      if (!target || target === '~') return '/home/tryhackme';
-      if (target === '..') {
-        if (currentDir === '/home/tryhackme') return '/home';
-        const parts = currentDir.split('/').filter(Boolean);
-        parts.pop();
-        return '/' + parts.join('/');
-      }
-      if (target.startsWith('/')) return target.replace(/\/$/, '') || '/';
-      return `${currentDir === '/' ? '' : currentDir}/${target}`;
-    }
-
-    function executeCommand(rawCmd) {
-      const trimmed = rawCmd.trim();
-      const displayDir = currentDir === '/home/tryhackme' ? '~' : currentDir;
-      printLine(`tryhackme@attackbox:${displayDir}$ ${trimmed}`);
-
-      if (!trimmed) return;
-
-      const args = trimmed.split(/\s+/);
-      const cmd = args[0];
-
-      switch (cmd) {
-        case 'help':
-          printLine('Commandes disponibles : whoami, pwd, ls, ls -la, cd <dossier>, cat <fichier>, clear');
-          break;
-        case 'whoami':
-          printLine('tryhackme');
-          break;
-        case 'pwd':
-          printLine(currentDir);
-          break;
-        case 'clear':
-          termOutput.textContent = '';
-          break;
-        case 'ls': {
-          const showHidden = args.includes('-a') || args.includes('-la') || args.includes('-al');
-          const node = fileSystem[currentDir];
-          if (node && node.type === 'dir') {
-            const items = showHidden
-              ? ['.', '..', ...node.children]
-              : node.children.filter(f => !f.startsWith('.'));
-            printLine(items.join('  '));
-          } else if (currentDir === '/home') {
-            printLine('tryhackme');
-          } else if (currentDir === '/') {
-            printLine('home  var');
-          }
-          break;
-        }
-        case 'cd': {
-          const dest = resolvePath(args[1]);
-          if (dest === '/' || dest === '/home' || (fileSystem[dest] && fileSystem[dest].type === 'dir')) {
-            currentDir = dest;
-            updatePrompt();
-          } else {
-            printLine(`bash: cd: ${args[1]}: Aucun fichier ou dossier de ce type`);
-          }
-          break;
-        }
-        case 'cat': {
-          if (!args[1]) {
-            printLine('cat: opérande manquant');
-            break;
-          }
-          const filePath = resolvePath(args[1]);
-          const fileNode = fileSystem[filePath];
-          if (fileNode && fileNode.type === 'file') {
-            printLine(fileNode.content);
-          } else {
-            printLine(`cat: ${args[1]}: Aucun fichier ou dossier de ce type`);
-          }
-          break;
-        }
-        default:
-          printLine(`${cmd}: commande introuvable`);
-      }
-    }
-
-    function runQuickCmd(cmd) {
-      openTerminal();
-      executeCommand(cmd);
-    }
-
-    termInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        executeCommand(termInput.value);
-        termInput.value = '';
-      }
-    });
-
-    // Mise à jour de l'horloge du Mini-OS
-    setInterval(() => {
-      const now = new Date();
-      document.getElementById('os-clock').textContent = now.toTimeString().slice(0, 5);
-    }, 1000);
-  </script>
+addEventListener('pointermove',e=>{
+  if(!actif) return;
+  x=e.clientX-dx; y=e.clientY-dy;
+  device.style.transform=`translate(${x}px,${y}px)`;
+});
+</script>
 </body>
 </html>
